@@ -1,0 +1,22 @@
+FROM node:22-alpine
+
+# Enable pnpm via Corepack (bundled with Node)
+RUN corepack enable && corepack prepare pnpm@latest --activate
+
+WORKDIR /app
+
+# Copy dependency manifests first for better cache
+COPY package.json pnpm-lock.yaml* ./
+
+# Install deps without running scripts (source not copied yet)
+RUN pnpm install --frozen-lockfile=false --ignore-scripts
+
+# Copy source code
+COPY . .
+
+# Run Quasar prepare now that source files exist
+RUN pnpm run postinstall
+
+EXPOSE 9000
+
+CMD ["pnpm", "run", "dev", "--", "--host", "0.0.0.0"]
